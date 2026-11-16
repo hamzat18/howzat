@@ -1,30 +1,15 @@
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { Alert } from "react-native";
 
-import { deleteTeam, subscribeToTeams } from "../../services/teamsService";
+import useTeams from "../../hooks/useTeams";
+import { deleteTeam } from "../../services/teamsService";
 import TeamForm from "./TeamForm";
 import TeamsList from "./TeamsList";
 
 export default function TeamsScreen({ uid }) {
-  const [teams, setTeams] = useState([]);
-  const [loading, setLoading] = useState(true);
+  const { teams, loading } = useTeams(uid);
   const [view, setView] = useState("list");
   const [editingTeam, setEditingTeam] = useState(null);
-
-  useEffect(() => {
-    const unsubscribe = subscribeToTeams(
-      uid,
-      (data) => {
-        setTeams(data);
-        setLoading(false);
-      },
-      (error) => {
-        console.log(error);
-        setLoading(false);
-      },
-    );
-    return unsubscribe;
-  }, [uid]);
 
   const openNewTeam = () => {
     setEditingTeam(null);

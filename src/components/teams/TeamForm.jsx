@@ -108,7 +108,7 @@ export default function TeamForm({ uid, team, onClose }) {
         <Text style={styles.label}>Team name</Text>
         <TextInput
           style={[styles.input, nameFocused && styles.inputFocused]}
-          placeholder="e.g. Brookfield CC"
+          placeholder="e.g. Royal Challengers"
           placeholderTextColor="#7A857D"
           value={teamName}
           onChangeText={setTeamName}

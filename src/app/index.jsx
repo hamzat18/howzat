@@ -8,19 +8,20 @@ import {
 } from "react-native-safe-area-context";
 
 import AuthScreen from "../components/auth/AuthScreen";
+import MatchSetupScreen from "../components/home/MatchSetupScreen";
 import TeamsScreen from "../components/teams/TeamsScreen";
 import { auth } from "../firebase/firebaseConfig";
+
+const TABS = [
+  { key: "teams", label: "Teams", icon: "users" },
+  { key: "home", label: "Home", icon: "home" },
+  { key: "history", label: "History", icon: "clock" },
+];
 
 export default function HomeScreen() {
   const insets = useSafeAreaInsets();
   const [user, setUser] = useState(null);
   const [activeTab, setActiveTab] = useState("home");
-
-  const TABS = [
-    { key: "teams", label: "Teams", icon: "users" },
-    { key: "home", label: "Home", icon: "home" },
-    { key: "history", label: "History", icon: "clock" },
-  ];
 
   useEffect(() => {
     const unsubscribe = onAuthStateChanged(auth, (currentUser) => {
@@ -46,14 +47,16 @@ export default function HomeScreen() {
       <View style={styles.content}>
         {activeTab === "teams" && <TeamsScreen uid={user.uid} />}
         {activeTab === "home" && (
-          <Pressable onPress={handleLogout}>
-            <Text>Logout</Text>
-          </Pressable>
+          <MatchSetupScreen
+            uid={user.uid}
+            onLogout={handleLogout}
+            onGoToTeams={() => setActiveTab("teams")}
+          />
         )}
         {activeTab === "history" && <Text>History</Text>}
       </View>
 
-      <View style={[styles.tabBar, { paddingBottom: insets.bottom + 2 }]}>
+      <View style={[styles.tabBar, { paddingBottom: insets.bottom + 4 }]}>
         {TABS.map((tab) => {
           const active = activeTab === tab.key;
           return (
