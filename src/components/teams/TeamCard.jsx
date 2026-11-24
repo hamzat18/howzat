@@ -16,7 +16,6 @@ export default function TeamCard({ team, onEdit, onDelete }) {
   const playersText = `${count} ${count === 1 ? "player" : "players"}`;
 
   // Close the sheet first, then run the action after it has dismissed
-  // (showing an Alert while a Modal is still closing can fail on iOS)
   const closeThen = (action) => {
     setMenuVisible(false);
     setTimeout(action, 300);

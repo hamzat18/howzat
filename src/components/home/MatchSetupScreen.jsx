@@ -5,6 +5,7 @@ import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import useTeams from "../../hooks/useTeams";
 import HomeHeader from "./HomeHeader";
 import TeamPicker from "./TeamPicker";
+import { createMatch } from "../../services/matchesService";
 
 const MIN_OVERS = 1;
 const MAX_OVERS = 50;
@@ -32,7 +33,12 @@ function Choice({ label, selected, onPress, style }) {
   );
 }
 
-export default function MatchSetupScreen({ uid, onLogout, onGoToTeams }) {
+export default function MatchSetupScreen({
+  uid,
+  onLogout,
+  onGoToTeams,
+  onStartMatch,
+}) {
   const { teams, loading } = useTeams(uid);
   const [teamAId, setTeamAId] = useState(null);
   const [teamBId, setTeamBId] = useState(null);
@@ -40,6 +46,7 @@ export default function MatchSetupScreen({ uid, onLogout, onGoToTeams }) {
   const [electedTo, setElectedTo] = useState("bat"); // "bat" | "bowl"
   const [overs, setOvers] = useState(20);
   const [error, setError] = useState(null); // { message, showLink }
+  const [starting, setStarting] = useState(false);
 
   // Looked up from the live list, so a deleted team clears its slot automatically
   const teamA = teams.find((t) => t.id === teamAId) ?? null;
@@ -72,7 +79,8 @@ export default function MatchSetupScreen({ uid, onLogout, onGoToTeams }) {
     setOvers(Math.min(MAX_OVERS, Math.max(MIN_OVERS, value)));
   };
 
-  const handleStart = () => {
+  const handleStart = async () => {
+    if (starting) return;
     if (teams.length < 2) {
       setError({
         message:
@@ -94,15 +102,22 @@ export default function MatchSetupScreen({ uid, onLogout, onGoToTeams }) {
     }
 
     setError(null);
-    // Scoring screen isn't built yet, so for now just log the match config
-    console.log("Start match", {
-      teamA: { id: teamA.id, name: teamA.name, players: teamA.players },
-      teamB: { id: teamB.id, name: teamB.name, players: teamB.players },
-      tossWinner: tossWinner === "A" ? teamA.id : teamB.id,
-      electedTo,
-      battingFirst: battingFirstSlot === "A" ? teamA.id : teamB.id,
-      overs,
-    });
+    setStarting(true);
+    try {
+      const match = await createMatch(uid, {
+        teamA,
+        teamB,
+        overs,
+        tossWinner,
+        electedTo,
+        battingFirst: battingFirstSlot,
+      });
+      onStartMatch(match);
+    } catch (err) {
+      console.log(err);
+      setError({ message: "Could not start the match. Please try again." });
+      setStarting(false);
+    }
   };
 
   return (
@@ -248,12 +263,17 @@ export default function MatchSetupScreen({ uid, onLogout, onGoToTeams }) {
       )}
 
       <Pressable
-        style={[styles.startButton, mismatch && styles.startButtonDisabled]}
+        style={[
+          styles.startButton,
+          (mismatch || starting) && styles.startButtonDisabled,
+        ]}
         onPress={handleStart}
-        disabled={mismatch}
+        disabled={mismatch || starting}
       >
         <Feather name="play" size={18} color="#FFFFFF" />
-        <Text style={styles.startButtonText}>Start Match</Text>
+        <Text style={styles.startButtonText}>
+          {starting ? "Starting..." : "Start Match"}
+        </Text>
       </Pressable>
     </ScrollView>
   );

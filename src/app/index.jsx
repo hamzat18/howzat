@@ -9,6 +9,7 @@ import {
 
 import AuthScreen from "../components/auth/AuthScreen";
 import MatchSetupScreen from "../components/home/MatchSetupScreen";
+import ScoringScreen from "../components/scoring/ScoringScreen";
 import TeamsScreen from "../components/teams/TeamsScreen";
 import { auth } from "../firebase/firebaseConfig";
 
@@ -22,6 +23,7 @@ export default function HomeScreen() {
   const insets = useSafeAreaInsets();
   const [user, setUser] = useState(null);
   const [activeTab, setActiveTab] = useState("home");
+  const [activeMatch, setActiveMatch] = useState(null);
 
   useEffect(() => {
     const unsubscribe = onAuthStateChanged(auth, (currentUser) => {
@@ -42,6 +44,21 @@ export default function HomeScreen() {
     return <AuthScreen />;
   }
 
+  // While a match is active, the scoring screen replaces the tabs
+  if (activeMatch) {
+    return (
+      <SafeAreaView style={styles.container}>
+        <View style={styles.content}>
+          <ScoringScreen
+            uid={user.uid}
+            match={activeMatch}
+            onExit={() => setActiveMatch(null)}
+          />
+        </View>
+      </SafeAreaView>
+    );
+  }
+
   return (
     <SafeAreaView style={styles.container} edges={["top"]}>
       <View style={styles.content}>
@@ -51,6 +68,7 @@ export default function HomeScreen() {
             uid={user.uid}
             onLogout={handleLogout}
             onGoToTeams={() => setActiveTab("teams")}
+            onStartMatch={setActiveMatch}
           />
         )}
         {activeTab === "history" && <Text>History</Text>}
