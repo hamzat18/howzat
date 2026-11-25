@@ -296,3 +296,30 @@ export function matchHighlights(innings) {
 
   return { topScorer, bestBowler };
 }
+
+// Dismissal text for the scorecard. out = { type, bowlerId, fielderId } or null.
+export function dismissalText(out, nameOf) {
+  if (!out) return "not out";
+  const bowler = out.bowlerId ? nameOf(out.bowlerId) : "";
+  const fielder = out.fielderId ? nameOf(out.fielderId) : "";
+
+  switch (out.type) {
+    case "bowled":
+      return `b ${bowler}`;
+    case "lbw":
+      return `lbw b ${bowler}`;
+    case "caught":
+      if (out.fielderId && out.fielderId === out.bowlerId) {
+        return `c & b ${bowler}`;
+      }
+      return fielder ? `c ${fielder} b ${bowler}` : `c b ${bowler}`;
+    case "stumped":
+      return fielder ? `st ${fielder} b ${bowler}` : `st b ${bowler}`;
+    case "hitwicket":
+      return `hit wicket b ${bowler}`;
+    case "runout":
+      return fielder ? `run out (${fielder})` : "run out";
+    default:
+      return "out";
+  }
+}

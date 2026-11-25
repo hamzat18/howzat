@@ -1,10 +1,14 @@
 import {
   collection,
   doc,
+  getDoc,
+  onSnapshot,
+  orderBy,
+  query,
   serverTimestamp,
   setDoc,
-  writeBatch,
   updateDoc,
+  writeBatch,
 } from "firebase/firestore";
 import { db } from "../firebase/firebaseConfig";
 
@@ -73,3 +77,29 @@ export const updateMatchSummary = (uid, matchId, summary) =>
     ...summary,
     updatedAt: serverTimestamp(),
   });
+
+  // Live list of the user's matches, newest first (small docs only, no events)
+export const subscribeToMatches = (uid, onChange, onError) => {
+  const q = query(
+    collection(db, "users", uid, "matches"),
+    orderBy("createdAt", "desc"),
+  );
+  return onSnapshot(
+    q,
+    (snap) =>
+      onChange(
+        snap.docs.map((d) => ({
+          id: d.id,
+          // "estimate" avoids a null date while the server timestamp is pending
+          ...d.data({ serverTimestamps: "estimate" }),
+        })),
+      ),
+    onError,
+  );
+};
+
+// Used by the detail page (step 2)
+export const loadEvents = async (uid, matchId) => {
+  const snap = await getDoc(eventsDoc(uid, matchId));
+  return snap.exists() ? (snap.data().events ?? []) : [];
+};

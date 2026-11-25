@@ -11,6 +11,7 @@ import AuthScreen from "../components/auth/AuthScreen";
 import MatchSetupScreen from "../components/home/MatchSetupScreen";
 import ScoringScreen from "../components/scoring/ScoringScreen";
 import TeamsScreen from "../components/teams/TeamsScreen";
+import HistoryScreen from "../components/history/HistoryScreen";
 import { auth } from "../firebase/firebaseConfig";
 
 const TABS = [
@@ -71,7 +72,7 @@ export default function HomeScreen() {
             onStartMatch={setActiveMatch}
           />
         )}
-        {activeTab === "history" && <Text>History</Text>}
+        {activeTab === "history" && <HistoryScreen uid={user.uid} />}
       </View>
 
       <View style={[styles.tabBar, { paddingBottom: insets.bottom + 4 }]}>
