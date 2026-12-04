@@ -1,6 +1,14 @@
 import { Feather } from "@expo/vector-icons";
 import { useState } from "react";
-import { Alert, Modal, Pressable, StyleSheet, Text, View } from "react-native";
+import {
+  Alert,
+  Modal,
+  Pressable,
+  ScrollView,
+  StyleSheet,
+  Text,
+  View,
+} from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 const getInitials = (name) => {
@@ -12,6 +20,7 @@ const getInitials = (name) => {
 export default function TeamCard({ team, onEdit, onDelete }) {
   const insets = useSafeAreaInsets();
   const [menuVisible, setMenuVisible] = useState(false);
+  const [detailsVisible, setDetailsVisible] = useState(false);
   const count = team.players?.length ?? 0;
   const playersText = `${count} ${count === 1 ? "player" : "players"}`;
 
@@ -33,7 +42,7 @@ export default function TeamCard({ team, onEdit, onDelete }) {
   };
 
   return (
-    <View style={styles.card}>
+    <Pressable style={styles.card} onPress={() => setDetailsVisible(true)}>
       <View style={[styles.avatar, { backgroundColor: team.color }]}>
         <Text style={styles.avatarText}>{getInitials(team.name)}</Text>
       </View>
@@ -100,7 +109,66 @@ export default function TeamCard({ team, onEdit, onDelete }) {
           </View>
         </View>
       </Modal>
-    </View>
+      <Modal
+        visible={detailsVisible}
+        transparent
+        animationType="fade"
+        onRequestClose={() => setDetailsVisible(false)}
+      >
+        <View style={styles.overlay}>
+          <Pressable
+            style={StyleSheet.absoluteFill}
+            onPress={() => setDetailsVisible(false)}
+          />
+
+          <View style={[styles.sheet, { paddingBottom: insets.bottom + 16 }]}>
+            <View style={styles.handle} />
+
+            <View style={styles.sheetHeader}>
+              <View style={[styles.avatar, { backgroundColor: team.color }]}>
+                <Text style={styles.avatarText}>{getInitials(team.name)}</Text>
+              </View>
+              <View style={styles.info}>
+                <Text style={styles.name}>{team.name}</Text>
+                <Text style={styles.count}>{playersText}</Text>
+              </View>
+            </View>
+
+            <ScrollView
+              style={styles.playerList}
+              showsVerticalScrollIndicator={false}
+            >
+              {count === 0 ? (
+                <Text style={styles.emptyPlayers}>No players added yet.</Text>
+              ) : (
+                team.players.map((player, index) => (
+                  <View
+                    key={player.id}
+                    style={[
+                      styles.playerRow,
+                      index < count - 1 && styles.playerRowBorder,
+                    ]}
+                  >
+                    <Text style={styles.playerNumber}>{index + 1}</Text>
+                    <Text style={styles.playerName}>{player.name}</Text>
+                    {team.captainId === player.id && (
+                      <Text style={styles.captainBadge}>C</Text>
+                    )}
+                  </View>
+                ))
+              )}
+            </ScrollView>
+
+            <Pressable
+              style={styles.cancelButton}
+              onPress={() => setDetailsVisible(false)}
+            >
+              <Text style={styles.cancelText}>Close</Text>
+            </Pressable>
+          </View>
+        </View>
+      </Modal>
+    </Pressable>
   );
 }
 
@@ -209,5 +277,47 @@ const styles = StyleSheet.create({
     fontSize: 15,
     fontWeight: "600",
     color: "#6B7A70",
+  },
+  playerList: {
+    maxHeight: 360,
+    backgroundColor: "#FFFFFF",
+    borderRadius: 14,
+    paddingHorizontal: 14,
+  },
+  playerRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    paddingVertical: 12,
+    gap: 12,
+  },
+  playerRowBorder: {
+    borderBottomWidth: 1,
+    borderBottomColor: "#EEF1EC",
+  },
+  playerNumber: {
+    width: 20,
+    fontSize: 13,
+    color: "#6B7A70",
+  },
+  playerName: {
+    flex: 1,
+    fontSize: 15,
+    color: "#0F2A1D",
+  },
+  captainBadge: {
+    fontSize: 12,
+    fontWeight: "800",
+    color: "#0B6E3D",
+    backgroundColor: "#E1EEE4",
+    paddingHorizontal: 8,
+    paddingVertical: 3,
+    borderRadius: 8,
+    overflow: "hidden",
+  },
+  emptyPlayers: {
+    fontSize: 14,
+    color: "#6B7A70",
+    textAlign: "center",
+    paddingVertical: 20,
   },
 });
