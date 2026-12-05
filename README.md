@@ -2,6 +2,10 @@
 
 Howzat is a mobile cricket scoring app. Create your teams, set up a match, score it ball by ball, and keep a full scorecard history of every game you've played.
 
+<p align="center">
+  <img src="assets/images/howzat-demo.gif" alt="Howzat app demo" width="300" />
+</p>
+
 ## Features
 
 - **Accounts:** sign up and log in with email and password
