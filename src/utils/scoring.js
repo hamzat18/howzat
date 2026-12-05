@@ -1,6 +1,3 @@
-// Pure cricket scoring engine. Everything on screen is derived by
-// replaying the list of events, so undo and History come almost free.
-//
 // Events:
 //   { t: "start",  inn, strikerId, nonStrikerId, bowlerId }
 //   { t: "ball",   runs, extra: null|"wd"|"nb"|"b"|"lb", wicket: null|{ type, outId, fielderId } }

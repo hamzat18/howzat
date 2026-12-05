@@ -1,56 +1,111 @@
-# Welcome to your Expo app 👋
+# Howzat
 
-This is an [Expo](https://expo.dev) project created with [`create-expo-app`](https://www.npmjs.com/package/create-expo-app).
+Howzat is a mobile cricket scoring app. Create your teams, set up a match, score it ball by ball, and keep a full scorecard history of every game you've played.
 
-## Get started
+## Features
 
-1. Install dependencies
+- **Accounts:** sign up and log in with email and password
+- **Teams:** create, edit, and delete teams of up to 11 players, with a captain
+- **Match setup:** pick two teams, record the toss, and choose overs per innings
+- **Live scoring:** runs, extras, wickets with dismissal types, innings breaks, target and run rate, and undo
+- **Match history:** completed matches grouped by month, with a full scorecard for each
+
+## Tech stack
+
+- Expo and React Native
+- Firebase Authentication
+- Cloud Firestore
+
+## Getting started
+
+1. Install dependencies:
 
    ```bash
    npm install
    ```
 
-2. Start the app
+2. Create a Firebase project with **Email/Password** sign-in enabled and a **Firestore** database.
+
+3. Refer to `.env_example`, create a new `.env` file in the root of the project, and replace each "YOUR API KEY" with the real values from your Firebase project settings.
+
+   ```
+   EXPO_PUBLIC_FIREBASE_API_KEY = "YOUR API KEY"
+   EXPO_PUBLIC_FIREBASE_AUTH_DOMAIN = "YOUR API KEY"
+   EXPO_PUBLIC_FIREBASE_PROJECT_ID = "YOUR API KEY"
+   EXPO_PUBLIC_FIREBASE_STORAGE_BUCKET = "YOUR API KEY"
+   EXPO_PUBLIC_FIREBASE_MESSAGING_SENDER_ID = "YOUR API KEY"
+   EXPO_PUBLIC_FIREBASE_APP_ID = "YOUR API KEY"
+   EXPO_PUBLIC_FIREBASE_MEASUREMENT_ID = "YOUR API KEY"
+   ```
+
+4. Publish these Firestore security rules so each user can only access their own data:
+
+   ```
+   rules_version = '2';
+   service cloud.firestore {
+     match /databases/{database}/documents {
+       match /users/{userId}/{document=**} {
+         allow read, write: if request.auth != null && request.auth.uid == userId;
+       }
+     }
+   }
+   ```
+
+5. Start the app:
 
    ```bash
    npx expo start
    ```
 
-In the output, you'll find options to open the app in a
+## Project structure
 
-- [development build](https://docs.expo.dev/develop/development-builds/introduction/)
-- [Android emulator](https://docs.expo.dev/workflow/android-studio-emulator/)
-- [iOS simulator](https://docs.expo.dev/workflow/ios-simulator/)
-- [Expo Go](https://expo.dev/go), a limited sandbox for trying out app development with Expo
-
-You can start developing by editing the files inside the **src/app** directory. This project uses [file-based routing](https://docs.expo.dev/router/introduction).
-
-## Get a fresh project
-
-When you're ready, run:
-
-```bash
-npm run reset-project
+```
+src/
+  app/
+    index.jsx                 Auth gate, bottom tabs (Teams / Home / History),
+                              and the scoring screen
+  components/
+    auth/                     Login and create account
+    teams/                    Team list, team card, team form, player rows
+    home/                     Match setup: header, team picker, toss, overs
+    scoring/                  Live scoring screen, sheets, innings break, result
+    history/                  Match list and scorecard detail
+  hooks/
+    useTeams.js               Live listener for the user's teams
+    useMatches.js             Live listener for completed matches
+  services/
+    teamsService.js           All Firestore calls for teams
+    matchesService.js         All Firestore calls for matches and events
+  utils/
+    scoring.js                Pure scoring engine (no React, no Firebase)
+  firebase/
+    firebaseConfig.js         Firebase setup
 ```
 
-This command will move the starter code to the **example** directory and create a blank **src/app** directory where you can start developing.
+Components never talk to Firestore directly. All reads and writes go through `services/`.
 
-### Other setup steps
+## How scoring works
 
-- To set up ESLint for linting, run `npx expo lint`, or follow our guide on ["Using ESLint and Prettier"](https://docs.expo.dev/guides/using-eslint/)
-- If you'd like to set up unit testing, follow our guide on ["Unit Testing with Jest"](https://docs.expo.dev/develop/unit-testing/)
-- Learn more about the TypeScript setup in this template in our guide on ["Using TypeScript"](https://docs.expo.dev/guides/typescript/)
+A match is stored as a list of events (balls, wickets, batter and bowler changes). The score and all stats are computed by replaying that list through one function, `replay()` in `src/utils/scoring.js`. That makes undo as simple as removing the last event, and a finished match's scorecard is the same replay.
 
-## Learn more
+## Data model
 
-To learn more about developing your project with Expo, look at the following resources:
+```
+users/{uid}/teams/{teamId}
+  name, color, captainId
+  players: [{ id, name }]
+  createdAt, updatedAt
 
-- [Expo documentation](https://docs.expo.dev/): Learn fundamentals, or go into advanced topics with our [guides](https://docs.expo.dev/guides).
-- [Learn Expo tutorial](https://docs.expo.dev/tutorial/introduction/): Follow a step-by-step tutorial where you'll create a project that runs on Android, iOS, and the web.
+users/{uid}/matches/{matchId}
+  status: "in_progress" | "innings_break" | "completed"
+  teamA, teamB          snapshot of each team at the start of the match
+  overs, tossWinner, electedTo, battingFirst
+  currentInnings, innings: [{ battingSlot, runs, wickets, balls }]
+  result: { winner, text }
+  createdAt, updatedAt
 
-## Join the community
+users/{uid}/matches/{matchId}/log/events
+  events: [ ...the event list ]
+```
 
-Join our community of developers creating universal apps.
-
-- [Expo on GitHub](https://github.com/expo/expo): View our open source platform and contribute.
-- [Discord community](https://chat.expo.dev): Chat with Expo users and ask questions.
+Teams are copied into each match when it starts, so editing or deleting a team later never changes old match history.
