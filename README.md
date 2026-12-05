@@ -62,24 +62,24 @@ Howzat is a mobile cricket scoring app. Create your teams, set up a match, score
 ```
 src/
   app/
-    index.jsx                 Auth gate, bottom tabs (Teams / Home / History),
-                              and the scoring screen
+    _layout.jsx               Root layout (expo-router stack, gesture handler)
+    index.jsx                 Auth gate, bottom tabs (Teams / Home / History), and scoring screen
   components/
     auth/                     Login and create account
-    teams/                    Team list, team card, team form, player rows
-    home/                     Match setup: header, team picker, toss, overs
-    scoring/                  Live scoring screen, sheets, innings break, result
     history/                  Match list and scorecard detail
+    home/                     Match setup: header, team picker, match setup
+    scoring/                  Live scoring screen, sheets, innings break, result
+    teams/                    Team list, team card, team form, player rows
+  firebase/
+    firebaseConfig.ts         Firebase setup
   hooks/
-    useTeams.js               Live listener for the user's teams
     useMatches.js             Live listener for completed matches
+    useTeams.js               Live listener for the user's teams
   services/
-    teamsService.js           All Firestore calls for teams
     matchesService.js         All Firestore calls for matches and events
+    teamsService.js           All Firestore calls for teams
   utils/
     scoring.js                Pure scoring engine (no React, no Firebase)
-  firebase/
-    firebaseConfig.js         Firebase setup
 ```
 
 Components never talk to Firestore directly. All reads and writes go through `services/`.
