@@ -1,5 +1,5 @@
 import { Feather } from "@expo/vector-icons";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import {
   Alert,
   Pressable,
@@ -85,6 +85,8 @@ export default function ScoringScreen({ uid, match, onExit }) {
   const teamOf = (slot) => (slot === "A" ? match.teamA : match.teamB);
   const allPlayers = [...match.teamA.players, ...match.teamB.players];
   const nameOf = (id) => allPlayers.find((p) => p.id === id)?.name ?? "";
+
+  const overScroll = useRef(null);
 
   // Who bats in the innings that is running (or about to start)
   const inningsNo = state.innings.length + 1;
@@ -205,7 +207,11 @@ export default function ScoringScreen({ uid, match, onExit }) {
     (sum, b) => sum + b.runs + (b.extra === "wd" || b.extra === "nb" ? 1 : 0),
     0,
   );
-  const emptySlots = Math.max(0, BALLS_PER_OVER - thisOver.length);
+
+  const legalInOver = thisOver.filter(
+    (b) => b.extra !== "wd" && b.extra !== "nb",
+  ).length;
+  const emptySlots = Math.max(0, BALLS_PER_OVER - legalInOver);
 
   const strikerFirstName = inn?.striker
     ? nameOf(inn.striker).split(" ")[0]
@@ -348,7 +354,15 @@ export default function ScoringScreen({ uid, match, onExit }) {
               <Text style={styles.overLabel}>This over · {overNo}</Text>
               <Text style={styles.overLabel}>{overRuns} runs</Text>
             </View>
-            <View style={styles.dots}>
+            <ScrollView
+              ref={overScroll}
+              horizontal
+              showsHorizontalScrollIndicator={false}
+              contentContainerStyle={styles.dots}
+              onContentSizeChange={() =>
+                overScroll.current?.scrollToEnd({ animated: true })
+              }
+            >
               {thisOver.map((ball, i) => (
                 <BallDot key={i} ball={ball} />
               ))}
@@ -357,7 +371,7 @@ export default function ScoringScreen({ uid, match, onExit }) {
                   <Text style={styles.dotText}>-</Text>
                 </View>
               ))}
-            </View>
+            </ScrollView>
           </View>
         )}
 
@@ -751,7 +765,6 @@ const styles = StyleSheet.create({
   },
   dots: {
     flexDirection: "row",
-    flexWrap: "wrap",
     gap: 8,
   },
   dot: {
